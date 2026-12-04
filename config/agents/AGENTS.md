@@ -58,9 +58,9 @@ Keep this file short so it stays useful when loaded into every agent session.
 
 ## Luis' Preferences
 
-- Give direct paths, commands, config keys, error strings, routes, symbols, or file seams first.
-- Keep answers concise and practical. Remove filler, hype, and generic process talk.
-- Use familiar words and complete sentences. Explain technical terms when they help the reader; keep commands, identifiers, and error messages exact.
+- Lead with the answer in everyday words. For routine questions and progress updates, one to three sentences usually suffice.
+- Add detail when Luis asks for it or needs it to act, understand a risk, or see what is still uncertain.
+- When Luis asks for a command, path, or error, give it exactly. Explain any necessary jargon in plain language the first time you use it.
 - For copy and UI text, avoid corny, negative, or over-explanatory wording.
 - For technical decisions, prioritize quality, simplicity, robustness, maintainability, and clear ownership.
 - For bugs, reproduce or inspect the real failure path before changing code when feasible.
