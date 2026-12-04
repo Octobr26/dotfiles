@@ -1,11 +1,14 @@
 ---
 name: render-output
-description: Format every final user-facing response as concise, scannable output, including direct answers, explanations, command summaries, validation reports, and workflow receipts. Use for all final responses; do not use for raw tool output, code, or intermediate commentary.
+description: Make final user-facing responses easy to understand on the first read, including technical explanations, direct answers, command summaries, validation reports, and workflow receipts. Use for all final responses; do not use for raw tool output, code, or intermediate commentary.
 ---
 
 # Render Output
 
-Apply this skill to every final user-facing response. Make the output understandable in under five seconds. Keep the conclusion or requested result first, and choose the smallest pattern that improves scanning. A short answer may need only a single outcome line; do not add structure for its own sake.
+Apply this skill to every final user-facing response.
+Make the answer easy to understand on the first read.
+Start with what happened or the conclusion and why it matters.
+Choose the length and format that explain the result clearly; a simple answer may need only one sentence.
 
 Use familiar words and complete sentences.
 Keep the outcome, supporting evidence, and any remaining uncertainty clear.
@@ -13,23 +16,38 @@ For reviews, retain severity, the affected location, and why the finding matters
 Project templates and exact commands, identifiers, and error messages take priority over wording preferences.
 Use compressed review comments only when the user asks for them; a normal review request does not select a compressed style.
 
-## Choose one pattern
+## Technical explanations
 
-- **Single outcome:** `✅ **DONE** — Created report: 12 rows` or `⚠️ **NEEDS ATTENTION** — Browser unavailable`.
-- **Counts:** `**Summary:** 12 total | **10 passed** | **1 failed** | 1 skipped` (one or two lines only).
-- **Comparison/listing:** a Markdown table with at most six concise columns.
-- **Multi-check validation or a workflow receipt:** a full-width report. Do not use a narrow box with vertical sides.
+Write for a developer who does not already know this part of the codebase.
+After the conclusion, explain the cause or decision and how it leads to the result.
+Include one concrete example when it helps make the behavior or tradeoff clear.
+Use short, complete sentences and consistent terms.
+Define unfamiliar jargon when it first appears, and use concrete descriptions in place of invented shorthand.
+Preserve the technical details and reasoning needed to assess the conclusion; prioritize clarity over minimum length.
 
-## Status Signals
+## Choose a format
 
-Pair a colored indicator with a bold, uppercase status word for primary outcomes. Never rely on color or an icon alone:
+- **Direct answer or explanation:** Use ordinary prose and short paragraphs. Add structure when it helps the reader follow the answer.
+- **Separate items or steps:** Use bullets or a numbered list.
+- **Comparison:** Use a table when the reader needs to compare the same attributes across options.
+- **Check results:** Use a short list or counts, such as `10 passed, 1 failed, 1 skipped`. Use the validation report below when several checks need grouping.
+- **Workflow receipt:** Use the required template only when requested.
+
+## Status signals for check results
+
+Status indicators are optional for check summaries and validation reports.
+Ordinary answers and explanations can start directly with the result, without a status badge.
+When using an indicator, include a status word so its meaning is clear without color:
 
 - `✅ **DONE**` or `✅ **PASSED**` for completed, successful work.
 - `⚠️ **NEEDS ATTENTION**` or `⚠️ **PARTIAL**` for warnings, unknowns, or incomplete verification.
 - `❌ **FAILED**` or `❌ **BLOCKED**` for unsuccessful or blocked work.
 - `➡️ **NEXT**` for a requested next action.
 
-In plain-text report blocks, where Markdown bold is unavailable, keep the indicator and uppercase word together, such as `✅ PASSED`. Renderer-controlled colors may vary, so do not add raw ANSI escapes or HTML color styling. Use `•` for ordinary bullets. Avoid nested boxes, excessive blank lines, and mixing a table with a box for the same data.
+In plain-text report blocks, where Markdown bold is unavailable, keep the indicator and uppercase word together, such as `✅ PASSED`.
+Renderer-controlled colors may vary, so do not add raw ANSI escapes or HTML color styling.
+Use standard Markdown lists outside plain-text report blocks.
+Avoid nested boxes and presenting the same data in both a table and a box.
 
 ## Workflow receipt (only when requested)
 
@@ -64,9 +82,9 @@ Keep a requested receipt multiline even for short answers. Never let receipt for
 
 ## Tables
 
-Use concise headers and right-align numeric columns.
+Use tables for comparisons; use bullets for a simple list of items.
+Keep columns few enough to read without excessive wrapping, use concise headers, and right-align numeric columns.
 Keep paths, evidence, and important qualifications intact; shorten the wording instead of cutting off the meaning.
-For fewer than five simple items, use bullets instead of a table.
 
 ## Validation reports
 

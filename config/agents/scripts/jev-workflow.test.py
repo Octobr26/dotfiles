@@ -9,12 +9,15 @@ SESSION_VARIABLES = ('CLAUDE_CODE_SESSION_ID', 'CLAUDE_SESSION_ID', 'CODEX_SESSI
 
 
 class CatalogTests(unittest.TestCase):
-    def test_local_skills_are_routable_and_always_on_skills_are_not(self):
-        names = JEV['catalog']('direct')
-        for skill in ('gh-axi', 'gkdev-branch', 'typesafe-ai', 'code-review'):
-            self.assertIn(skill, names)
-        for skill in ('render-output', 'jev-workflow'):
-            self.assertNotIn(skill, names)
+    def test_all_catalog_skills_are_recommendable_in_every_mode(self):
+        for mode in ('direct', 'firstmate'):
+            names = JEV['catalog'](mode)
+            for skill in ('gh-axi', 'gkdev-branch', 'typesafe-ai', 'code-review',
+                          'render-output', 'jev-workflow', 'grill-me', 'grilling',
+                          'implement-spec', 'chief-of-staff', 'claude-handoff'):
+                self.assertIn(skill, names, (mode, skill))
+            self.assertTrue(names['grill-me']['user_invoked'])
+
 
     def test_every_candidate_has_a_skill_file(self):
         root = Path(__file__).resolve().parents[2] / 'skills'
