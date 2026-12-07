@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Switch this user's Codex CLI to the Poteto harness, with a reversible backup."""
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import sys
+import tempfile
+
+HOME = Path.home()
+CODEX = Path(os.environ.get("CODEX_HOME") or HOME / ".codex").expanduser().resolve()
+ROOT = Path(__file__).resolve().parent.parent
+PROFILE = ROOT / "workflows/pstack/codex/AGENTS.md"
+ADAPTER = PROFILE.parent / "poteto-mode"
+
+
+def exists(path):
+    return path.exists() or path.is_symlink()
+
+
+def write_atomic(path, text):
+    fd, temp = tempfile.mkstemp(dir=path.parent)
+    with os.fdopen(fd, "w") as output:
+        output.write(text)
+    os.replace(temp, path)
+
+
+def legacy_hook(handler):
+    try:
+        args = shlex.split(handler.get("command", ""))
+    except ValueError:
+        return False
+    return any(Path(arg).parts[-3:] == ("dotfiles", "scripts", "agent-readiness-hook")
+               for arg in args[:2])
+
+
+def read_json(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Expected a regular settings file: {path}")
+    return json.loads(path.read_text())
+
+
+def activate():
+    if not all(p.is_file() for p in (
+        PROFILE, ADAPTER / "SKILL.md", PROFILE.parent.parent / "upstream/skills/poteto-mode/SKILL.md"
+    )):
+        raise ValueError("Missing Poteto adapter, profile or upstream workflow.")
+    links = {
+        CODEX / "AGENTS.override.md": PROFILE,
+        CODEX / "skills/poteto-mode": ADAPTER,
+    }
+    links = {p: t for p, t in links.items() if not (p.is_symlink() and p.resolve() == t)}
+    removals = {CODEX / "skills/jev-workflow", HOME / ".agents/skills/jev-workflow"}
+    removals = {p for p in removals if exists(p)}
+    updates = {}
+    hooks_file = CODEX / "hooks.json"
+    if exists(hooks_file):
+        data = read_json(hooks_file)
+        changed = False
+        for event in ("PreToolUse", "Stop"):
+            groups = data.get("hooks", {}).get(event, [])
+            kept = []
+            for group in groups:
+                old = group.get("hooks", [])
+                new = [h for h in old if not legacy_hook(h)]
+                if len(new) == len(old):
+                    kept.append(group)
+                else:
+                    changed = True
+                    if new:
+                        kept.append({**group, "hooks": new})
+            if changed and groups:
+                data["hooks"][event] = kept
+        if changed:
+            updates[hooks_file] = data
+    metrics_file = HOME / ".config/agent-workflow/config.json"
+    if exists(metrics_file):
+        config = read_json(metrics_file)
+        if config.get("jev", {}).get("enabled") is True:
+            config["jev"]["enabled"] = False
+            updates[metrics_file] = config
+    paths = sorted(set(links) | removals | set(updates))
+    if not paths:
+        print("Poteto is already active. Start a fresh Codex CLI session.")
+        return
+    backups = HOME / ".local/state/poteto-codex/backups"
+    backups.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix="switch-", dir=backups))
+    manifest = {str(path): str(i) if exists(path) else None for i, path in enumerate(paths)}
+    completed = []
+    try:
+        for path in paths:
+            saved = manifest[str(path)]
+            if saved is not None:
+                shutil.move(str(path), str(backup / saved))
+            completed.append(path)
+            if path in links:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to(links[path])
+            elif path in updates:
+                write_atomic(path, json.dumps(updates[path], indent=2) + "\n")
+        write_atomic(backup / "restore.json", json.dumps(manifest, indent=2) + "\n")
+    except Exception:
+        for path in reversed(completed):
+            if exists(path):
+                path.unlink()
+            if manifest[str(path)] is not None:
+                shutil.move(str(backup / manifest[str(path)]), str(path))
+        raise
+    print("Poteto is active for new Codex CLI sessions.")
+    print("Restore the previous settings with:")
+    print(shlex.join([str(Path(__file__).resolve()), "--restore", str(backup)]))
+
+
+def restore(backup):
+    base = HOME / ".local/state/poteto-codex/backups"
+    if backup.resolve().parent != base.resolve():
+        raise ValueError("Choose a backup created by this script.")
+    manifest_path = backup / "restore.json"
+    manifest = read_json(manifest_path)
+    for name, saved in manifest.items():
+        if saved is not None and not exists(backup / saved):
+            raise ValueError(f"Missing backup for {name}; no changes made.")
+    preserved = Path(tempfile.mkdtemp(prefix="before-restore-", dir=base))
+    for i, (name, saved) in enumerate(manifest.items()):
+        path = Path(name)
+        if exists(path):
+            shutil.move(str(path), str(preserved / str(i)))
+        if saved is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(backup / saved), str(path))
+    manifest_path.rename(backup / "restored.json")
+    print(f"Previous settings restored. Displaced files preserved in {preserved}.")
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        if len(sys.argv) == 1:
+            activate()
+        elif len(sys.argv) == 3 and sys.argv[1] == "--restore":
+            restore(Path(sys.argv[2]))
+        else:
+            raise ValueError("Usage: activate-poteto-codex [--restore BACKUP]")
+    except (OSError, ValueError, TypeError) as exc:
+        sys.exit(str(exc))

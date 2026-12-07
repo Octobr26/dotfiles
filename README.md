@@ -75,6 +75,10 @@ CLI-installed skills such as `rex` and `no-mistakes` are listed separately and r
 `write-today` keeps its reusable procedure here; personal Notion destinations, checkout paths and scheduling details belong under `~/.config/agent-context/write-today/`.
 Transfer that private context separately when setting up another machine, or establish the intended destination in the session before saving a work log.
 
+### Poteto trial branch
+
+On the `poteto-harness` branch, use [the Poteto activation and rollback instructions](workflows/pstack/README.md) to switch Codex on one Mac without running general setup.
+
 ## Install
 
 ```sh

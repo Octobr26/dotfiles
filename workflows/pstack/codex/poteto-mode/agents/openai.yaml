@@ -1,0 +1,5 @@
+interface:
+  display_name: "Poteto Mode"
+  short_description: "Run the local pstack workflow in Codex CLI"
+policy:
+  allow_implicit_invocation: true
